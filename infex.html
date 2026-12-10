@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Мопс на Сапсане</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #launcher-screen {
+      width: 100%;
+      max-width: 440px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    .sub { font-size: 14px; color: #94a3b8; margin-bottom: 22px; }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      margin-bottom: 10px;
+    }
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.08s linear;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .status-file {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #38bdf8;
+      font-family: monospace;
+    }
+    #game-screen {
+      display: none;
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .scene-box {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 68%, #cbd5e1 68%, #94a3b8 100%);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .speed-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      z-index: 5;
+    }
+    .pause-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      z-index: 5;
+    }
+    svg { width: 100%; height: 100%; display: block; }
+    .control-block { margin-bottom: 16px; }
+    .control-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .slider-row { display: flex; align-items: center; gap: 14px; }
+    .custom-slider { flex: 1; height: 6px; background: #cbd5e1; border-radius: 999px; }
+    .speed-val { font-size: 15px; font-weight: 700; min-width: 78px; text-align: right; }
+    .modes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-btn {
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #1e293b;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mode-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="launcher-screen">
+    <div class="badge">SAPSAN RUNNER • v2.4</div>
+    <h1>Загрузка файлов игры</h1>
+    <p class="sub">Распаковка кэша и векторных моделей...</p>
+    <div class="progress-top">
+      <span id="percent-text">0%</span>
+      <span id="gb-text">0.00 ГБ / 4.00 ГБ</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-fill" id="progress-fill"></div>
+    </div>
+    <div class="stats">
+      <span id="speed-net">Скорость: 920 МБ/с</span>
+      <span id="eta-text">Осталось: ~4 сек</span>
+    </div>
+    <div class="status-file" id="file-status">Загрузка: sapsan_model.pak</div>
+  </div>
+
+  <div id="game-screen">
+    <div class="scene-box">
+      <div class="speed-pill" id="badge-speed">250 км/ч</div>
+      <div class="pause-btn" id="pause-btn">II</div>
+
+      <svg viewBox="0 0 500 220" preserveAspectRatio="xMidYMid slice">
+        <g fill="#ffffff" opacity="0.85">
+          <ellipse cx="85" cy="40" rx="34" ry="12" />
+          <ellipse cx="108" cy="36" rx="22" ry="9" />
+          <ellipse cx="350" cy="30" rx="40" ry="12" />
+          <ellipse cx="378" cy="27" rx="24" ry="9" />
+        </g>
+
+        <g id="poles">
+          <g class="pole" transform="translate(80, 0)">
+            <rect x="0" y="32" width="5" height="120" fill="#94a3b8" />
+            <polygon points="5,42 35,49 5,53" fill="#94a3b8" />
+          </g>
+          <g class="pole" transform="translate(270, 0)">
+            <rect x="0" y="32" width="5" height="120" fill="#94a3b8" />
+            <polygon points="5,42 35,49 5,53" fill="#94a3b8" />
+          </g>
+          <g class="pole" transform="translate(460, 0)">
+            <rect x="0" y="32" width="5" height="120" fill="#94a3b8" />
+            <polygon points="5,42 35,49 5,53" fill="#94a3b8" />
+          </g>
+        </g>
+
+        <line x1="0" y1="49" x2="500" y2="49" stroke="#94a3b8" stroke-width="1.5" />
+
+        <rect x="0" y="152" width="500" height="68" fill="#cbd5e1" />
+        <rect x="0" y="164" width="500" height="5" fill="#64748b" />
+        <g id="sleepers" fill="#475569"></g>
+
+        <g id="wind-lines" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8">
+          <line x1="25" y1="88" x2="90" y2="88" />
+          <line x1="15" y1="120" x2="70" y2="120" />
+          <line x1="55" y1="142" x2="125" y2="142" />
+        </g>
+
+        <g id="train-group" transform="translate(185, 68)">
+          <ellipse cx="180" cy="94" rx="165" ry="6" fill="rgba(15,23,42,0.22)" />
+          <rect x="115" y="76" width="66" height="13" rx="5" fill="#1e293b" />
+          <circle cx="130" cy="86" r="8.5" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+          <circle cx="166" cy="86" r="8.5" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+          <rect x="215" y="76" width="66" height="13" rx="5" fill="#1e293b" />
+          <circle cx="230" cy="86" r="8.5" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+          <circle cx="266" cy="86" r="8.5" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+          <path d="M 8,52 C 15,20 65,4 135,4 L 340,4 L 340,78 L 22,78 C 10,78 4,66 8,52 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          <path d="M 6,54 C 8,47 14,42 24,41 L 34,52 L 18,62 C 10,62 5,59 6,54 Z" fill="#dc2626" />
+          <path d="M 28,36 C 46,16 75,10 105,10 L 105,34 L 28,36 Z" fill="#1e293b" />
+          <path d="M 24,43 L 340,43 L 340,52 L 18,52 Z" fill="#2563eb" />
+          <path d="M 18,52 L 340,52 L 340,58 L 14,58 Z" fill="#dc2626" />
+          <rect x="122" y="16" width="38" height="17" rx="4" fill="#1e293b" />
+          <rect x="170" y="16" width="38" height="17" rx="4" fill="#1e293b" />
+          <rect x="218" y="16" width="38" height="17" rx="4" fill="#1e293b" />
+          <text x="195" y="40" font-size="11" font-weight="800" fill="#dc2626">Сапсан</text>
+        </g>
+
+        <g id="pug-group" transform="translate(115, 102)">
+          <path d="M 55,14 L 82,16" stroke="#d6b385" stroke-width="8" stroke-linecap="round" />
+          <circle cx="83" cy="16" r="4.5" fill="#3b2f2f" />
+          <ellipse cx="42" cy="24" rx="22" ry="13" transform="rotate(-18 42 24)" fill="#e3c598" stroke="#b59260" stroke-width="1.5" />
+          <path d="M 38,13 L 48,33" stroke="#ec4899" stroke-width="5" stroke-linecap="round" />
+          <path d="M 22,30 L 6,38" stroke="#d6b385" stroke-width="7" stroke-linecap="round" />
+          <path d="M 26,34 L 12,44" stroke="#c7a171" stroke-width="7" stroke-linecap="round" />
+          <path d="M 20,22 C 12,16 14,28 21,26" fill="none" stroke="#b59260" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="58" cy="12" r="13" fill="#e3c598" stroke="#b59260" stroke-width="1.5" />
+          <ellipse cx="64" cy="14" rx="7" ry="6" fill="#3b2f2f" />
+          <polygon points="48,3 54,1 51,11" fill="#292020" />
+          <circle cx="62" cy="10" r="2.3" fill="#ffffff" />
+          <circle cx="62.6" cy="10" r="1.3" fill="#000000" />
+          <path d="M 65,18 Q 60,24 56,20" fill="#fb7185" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="control-block">
+      <div class="control-title">Скорость поезда</div>
+      <div class="slider-row" id="slider-container">
+        <div class="speed-val" id="speed-text">250 км/ч</div>
+      </div>
+    </div>
+
+    <div class="control-block" style="margin-bottom:0;">
+      <div class="control-title">Режим движения</div>
+      <div class="modes-grid">
+        <div class="mode-btn" data-spd="70">Разгон (70 км/ч)</div>
+        <div class="mode-btn" data-spd="140">Крейсер (140 км/ч)</div>
+        <div class="mode-btn active" data-spd="250">Максимум (250 км/ч)</div>
+                <div class="mode-btn" data-spd="350">Турбо (350 км/ч)</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  var totalGB = 4.00;
+  var currentGB = 0;
+  var files = new Array(
+    "Загрузка: sapsan_model.pak",
+    "Загрузка: pug_physics.bin",
+    "Распаковка: railway_map.dat",
+    "Кэширование: wind_fx.res",
+    "Запуск клиента..."
+  );
+
+  var percentEl = document.getElementById("percent-text");
+  var gbEl = document.getElementById("gb-text");
+  var fillEl = document.getElementById("progress-fill");
+  var netEl = document.getElementById("speed-net");
+  var etaEl = document.getElementById("eta-text");
+  var statusEl = document.getElementById("file-status");
+
+  var loader = setInterval(function() {
+    currentGB = Math.min(totalGB, currentGB + 0.12 + Math.random() * 0.06);
+    var pct = Math.floor((currentGB / totalGB) * 100);
+
+    percentEl.textContent = pct + "%";
+    gbEl.textContent = currentGB.toFixed(2) + " ГБ / 4.00 ГБ";
+    fillEl.style.width = pct + "%";
+    netEl.textContent = "Скорость: " + Math.floor(850 + Math.random() * 400) + " МБ/с";
+
+    var left = Math.max(0, Math.ceil((totalGB - currentGB) / 1.5));
+    etaEl.textContent = left > 0 ? "Осталось: ~" + left + " сек" : "Готово!";
+
+    var idx = Math.min(files.length - 1, Math.floor((pct / 100) * files.length));
+    statusEl.textContent = files[idx];
+
+    if (currentGB >= totalGB) {
+      clearInterval(loader);
+      setTimeout(function() {
+        document.getElementById("launcher-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "block";
+        startGameLoop();
+      }, 300);
+    }
+  }, 70);
+
+  var speed = 250;
+  var paused = false;
+  var tick = 0;
+  var poleX = new Array(80, 270, 460);
+  var sleeperX = new Array();
+
+  var sliderContainer = document.getElementById("slider-container");
+  var speedText = document.getElementById("speed-text");
+  var badgeSpeed = document.getElementById("badge-speed");
+  var pauseBtn = document.getElementById("pause-btn");
+  var modeBtns = document.querySelectorAll(".mode-btn");
+
+  var slider = document.createElement("input");
+  slider.type = "range";
+  slider.min = "40";
+  slider.max = "350";
+  slider.value = "250";
+  slider.className = "custom-slider";
+  sliderContainer.insertBefore(slider, speedText);
+
+  var sleepersGroup = document.getElementById("sleepers");
+  var svgNS = "http://w3.org";
+
+  for (var x = 0; x <= 520; x += 26) {
+    sleeperX.push(x);
+    var r = document.createElementNS(svgNS, "rect");
+    r.setAttribute("x", x);
+    r.setAttribute("y", 169);
+    r.setAttribute("width", 12);
+    r.setAttribute("height", 5);
+    sleepersGroup.appendChild(r);
+  }
+
+  var poles = document.querySelectorAll(".pole");
+  var sleeperRects = sleepersGroup.querySelectorAll("rect");
+  var trainGroup = document.getElementById("train-group");
+  var pugGroup = document.getElementById("pug-group");
+  var windLines = document.getElementById("wind-lines");
+
+  function setSpeed(val) {
+    speed = Number(val);
+    slider.value = speed;
+    speedText.textContent = speed + " км/ч";
+    badgeSpeed.textContent = speed + " км/ч";
+
+    for (var k = 0; k < modeBtns.length; k++) {
+      if (Number(modeBtns[k].getAttribute("data-spd")) === speed) {
+        modeBtns[k].classList.add("active");
+      } else {
+        modeBtns[k].classList.remove("active");
+      }
+    }
+  }
+
+  slider.addEventListener("input", function(e) {
+    setSpeed(e.target.value);
+  });
+
+  for (var m = 0; m < modeBtns.length; m++) {
+    modeBtns[m].addEventListener("click", function() {
+      setSpeed(this.getAttribute("data-spd"));
+    });
+  }
+
+  pauseBtn.addEventListener("click", function() {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "▶" : "II";
+  });
+
+  function startGameLoop() {
+    function frame() {
+      if (!paused) {
+        tick += 0.16;
+        var step = speed / 22;
+
+        for (var i = 0; i < poles.length; i++) {
+          poleX[i] -= step;
+          if (poleX[i] < -50) poleX[i] = 520;
+          poles[i].setAttribute("transform", "translate(" + poleX[i] + ", 0)");
+        }
+
+        for (var j = 0; j < sleeperRects.length; j++) {
+          sleeperX[j] -= step * 1.3;
+          if (sleeperX[j] < -20) sleeperX[j] = 520;
+          sleeperRects[j].setAttribute("x", sleeperX[j]);
+        }
+
+        var shake = Math.sin(tick * 2.5) * (speed / 250) * 1.2;
+        var flap = Math.sin(tick * 3.4) * (speed / 120) * 3.5;
+
+        trainGroup.setAttribute("transform", "translate(185, " + (68 + shake) + ")");
+        pugGroup.setAttribute("transform", "translate(115, " + (102 + shake) + ") rotate(" + flap + " 83 16)");
+
+        var wOffset = (tick * step * 8) % 500;
+        windLines.setAttribute("transform", "translate(" + (-wOffset + 250) + ", 0)");
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+</script>
+</body>
+</html>
+
